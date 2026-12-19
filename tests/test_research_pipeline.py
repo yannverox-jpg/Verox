@@ -37,10 +37,12 @@ class ResearchPipelineTests(unittest.TestCase):
                 source_url="https://www.soccerstats.com/", page_title="Stats",
                 page_text="Observed text.",
             )
-        self.assertEqual(result, {"status": "needs_review", "model_available": False})
+        self.assertEqual(result, {"status": "queued", "model_available": False, "queued_for_vercel": True})
         body = store.calls[0][2]["body"]
         self.assertIsNone(body["findings"]["analysis"])
-        self.assertEqual(body["status"], "needs_review")
+        self.assertEqual(body["status"], "queued")
+        self.assertTrue(body["metrics"]["queued_for_vercel"])
+        self.assertIsNone(body["completed_at"])
 
 
 if __name__ == "__main__":
