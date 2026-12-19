@@ -471,6 +471,7 @@ def _requires_owner_session(method: str, path: str) -> bool:
             "/api/integrations",
             "/api/sources",
             "/api/opportunities/public",
+            "/api/research/analyze-pending",
         }:
             return False
         # The task UUID acts as a high-entropy bearer capability for status only.
@@ -564,6 +565,19 @@ class handler(BaseHTTPRequestHandler):
                 _json(self, 200, {"count": len(public_leads), "opportunities": public_leads})
             except Exception:
                 _json(self, 503, {"error": "Le catalogue public des opportunités est momentanément indisponible."})
+            return
+        if path == "/api/research/analyze-pending":
+            # Vercel owns the model credentials; this route is callable only by the configured cron secret.
+            cron_token = os.getenv("CRON_SECRET", "").strip()
+            if not cron_token or not _bearer_matches(self.headers.get("authorization", ""), "", cron_token):
+                _json(self, 401, {"error": "Authentification cron requise."})
+                return
+            try:
+                from verox_brain.pending_analysis_worker import process_pending_analyses
+                result = process_pending_analyses(limit=5)
+                _json(self, 200, result)
+            except Exception:
+                _json(self, 503, {"error": "Le traitement des analyses en attente a échoué."})
             return
         if path in {"/api/opportunities", "/api/opportunities/scan"}:
             # Protected operator/cron endpoints. Never expose a public outbound-scan trigger.
