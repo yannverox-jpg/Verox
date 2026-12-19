@@ -2,6 +2,11 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10182b">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="application-name" content="Verox">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Verox">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Verox — Cockpit intelligent</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--panel:#121b2e;--panel2:#19253c;--line:#2a3955;--text:#eef3ff;--muted:#9eacc7;--accent:#91a7ff;--ok:#63d8aa;--warn:#f0c76d;--bad:#ff899b;--font:Calibri,Arial,sans-serif}
@@ -400,4 +405,35 @@ function addServerRouteButtons(){
 async function loadIntegrationStatus(){try{const r=await fetch('/api/integrations',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();for(const item of d.items||[]){const el=document.querySelector('[data-integration-status="'+CSS.escape(item.id)+'"]');if(el)el.textContent=item.credential_configured?'Variable serveur détectée — test fournisseur non effectué.':(item.mode==='manual_only'?'Ouverture manuelle uniquement.':'Aucune variable reconnue détectée — connexion non vérifiée.')}const g=$('#googleOAuthStatus');if(g)g.textContent=d.google_oauth_configured?'Variables OAuth Google présentes ; flux de connexion à tester.':'OAuth Google non configuré ou variables non reconnues. Google Authenticator (OTP) est distinct de Google OAuth.';const b=$('#browserBridgeStatus');if(b)b.textContent=d.browser_bridge_configured?'Jeton du pont présent côté serveur ; test Playwright séparé requis.':'VEROX_BROWSER_BRIDGE_TOKEN absent ou nom de variable différent.'}catch(e){for(const el of $('[data-integration-status]'))el.textContent='État serveur indisponible (connexion/OTP requise).';const g=$('#googleOAuthStatus');if(g)g.textContent='État OAuth indisponible : authentifiez-vous puis réessayez.'}}
 $('#privateModeHelp')?.addEventListener('click',()=>alert('Sur Android : ouvrez le menu ⋮ de Chrome puis choisissez « Nouvel onglet privé ». Une page web ne peut pas forcer ce mode.'));
 $("#inventoryCategory").addEventListener("change",renderInventory);$("#inventorySearch").addEventListener("input",renderInventory);renderCatalogs();addServerRouteButtons();addArchitectureBridgePanel();loadSettings();(async()=>{const valid=await validateOwnerSession();setGate(true);if(valid)await initFinancialApprovals();await loadIntegrationStatus()})();health();setInterval(health,60000);$('#viewportTag').textContent=innerWidth<=780?'Format Android / mobile':'Format PC';addEventListener('resize',()=>$('#viewportTag').textContent=innerWidth<=780?'Format Android / mobile':'Format PC');
-</script></body></html>
+</script>
+<script id="verox-pwa-bootstrap">
+(()=> {
+ let installPrompt=null;
+ const btn=document.createElement('button');
+ btn.type='button'; btn.id='veroxInstallButton'; btn.className='btn primary';
+ btn.textContent='Installer Verox'; btn.hidden=true;
+ btn.style.cssText='position:fixed;right:14px;bottom:14px;z-index:999;box-shadow:0 8px 28px #0008';
+ btn.setAttribute('aria-label','Installer Verox sur cet appareil');
+ if(document.body && !document.body.contains(btn)) document.body.appendChild(btn);
+ window.addEventListener('beforeinstallprompt',event=>{
+   event.preventDefault(); installPrompt=event; btn.hidden=false;
+ });
+ window.addEventListener('appinstalled',()=>{
+   installPrompt=null; btn.hidden=true;
+ });
+ btn.addEventListener('click',async()=>{
+   if(installPrompt){
+     installPrompt.prompt();
+     await installPrompt.userChoice;
+     installPrompt=null; btn.hidden=true;
+     return;
+   }
+   alert('Pour ajouter Verox à votre écran d’accueil : ouvrez le menu ⋮ de Chrome puis choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».');
+ });
+ if('serviceWorker' in navigator && location.protocol==='https:'){
+   window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(err=>console.error('Verox service worker:',err)));
+ }
+})();
+</script>
+
+</body></html>
