@@ -1,0 +1,46 @@
+name: Verox Android PWA checks
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "verox-icon.svg"
+      - ".github/workflows/android-pwa-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "verox-icon.svg"
+      - ".github/workflows/android-pwa-check.yml"
+jobs:
+  pwa-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate PWA files and privacy defaults
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("manifest.webmanifest").read_text())
+          html = Path("index.html").read_text()
+          sw = Path("sw.js").read_text()
+          assert manifest["name"].startswith("Verox")
+          assert manifest["display"] == "standalone"
+          assert manifest["start_url"] == "/"
+          assert any(icon["src"] == "/verox-icon.svg" for icon in manifest["icons"])
+          assert Path("verox-icon.svg").is_file()
+          assert 'rel="manifest" href="/manifest.webmanifest"' in html
+          assert 'id="verox-pwa-bootstrap"' in html
+          assert "beforeinstallprompt" in html
+          assert "navigator.serviceWorker.register('/sw.js'" in html
+          assert "caches.open" not in sw, "Private dashboard/API responses must not be cached"
+          assert "event.respondWith(fetch(request))" in sw
+          print("PASS: manifest, install prompt, service worker and no-cache privacy guard")
+          PY
