@@ -414,9 +414,7 @@ $("#inventoryCategory").addEventListener("change",renderInventory);$("#inventory
  btn.textContent='Installer Verox'; btn.hidden=true;
  btn.style.cssText='position:fixed;right:14px;bottom:14px;z-index:999;box-shadow:0 8px 28px #0008';
  btn.setAttribute('aria-label','Installer Verox sur cet appareil');
- document.addEventListener('DOMContentLoaded',()=>{
-   if(!document.body.contains(btn)) document.body.appendChild(btn);
- });
+ if(document.body && !document.body.contains(btn)) document.body.appendChild(btn);
  window.addEventListener('beforeinstallprompt',event=>{
    event.preventDefault(); installPrompt=event; btn.hidden=false;
  });
